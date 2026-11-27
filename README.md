@@ -1,80 +1,161 @@
-**CSCE 3550 Project 2 – JWKS Server with SQLite
-Student: Ashwin Kumar Mandaloju
-Course: CSCE 3550 – Foundations of Cybersecurity**
-**About This Project**
-For Project 2, I updated my JWKS server from Project 1 by adding a SQLite database.
-In Project 1, the RSA keys were stored in memory, so they would be lost when the server stopped. In this project, I changed the server to save the private keys in a database so they can still be used after restarting the server.
-The server uses Python and Flask to generate RSA keys, create JWT tokens, and provide public keys that can be used to verify those tokens.
-**What I Added**
-•	Added a SQLite database to store RSA private keys.
-•	Updated the authentication endpoint to read private keys from the database.
-•	Updated the JWKS endpoint to return public keys that have not expired.
-•	Added support for generating JWTs using expired keys.
-•	Used parameterized SQL queries to help prevent SQL injection.
-•	Added automated tests to check that the server works correctly.
-**Tools Used**
-•	Python
-•	Flask
-•	SQLite
-•	PyJWT
-•	Cryptography
-•	Pytest
-•	Pytest-cov
-**How to Run the Project**
-First, download the repository and open the project folder in VS Code.
-**Step 1:** Install the required packages
+
+# CSCE 3550 - Project 3: Bulking Up Our JWKS Server
+
+## Student Information
+
+- Name: Ashwin Kumar Mandaloju
+- EUID: am3712
+- Course: CSCE 3550 - Cybersecurity
+- Semester: Fall 2026
+
+## Project Overview
+
+This project extends the previous JWKS server by adding
+private key encryption, user registration, authentication
+logging, and rate limiting.
+
+The server is implemented using Python, Flask, and SQLite.
+
+## Features
+
+- RSA-signed JWT generation using RS256.
+- JWKS endpoint for public key retrieval.
+- AES-256-GCM encryption of private keys.
+- Encryption key loaded from the NOT_MY_KEY environment variable.
+- Secure UUIDv4 password generation.
+- Argon2id password hashing.
+- User registration and duplicate user handling.
+- Authentication request logging with IP address,
+  timestamp, and user ID.
+- Rate limiting of 10 requests per second.
+- HTTP 429 response when the rate limit is exceeded.
+- SQLite database connection management.
+
+## Technologies Used
+
+- Python
+- Flask
+- SQLite
+- PyJWT
+- Cryptography
+- Argon2
+- Pytest
+- Pytest-cov
+
+## Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/mashwinkumar06/CSCE3550-JWKS-Server.git
+cd CSCE3550-JWKS-Server
+```
+
+Install dependencies:
+
+```bash
 python -m pip install -r requirements.txt
-**Step 2:** Start the server
+```
+
+## Configure Encryption Key
+
+In Windows PowerShell:
+
+```powershell
+$env:NOT_MY_KEY = (python -c "import secrets; print(secrets.token_hex(32))")
+```
+
+Use the same encryption key when reopening an existing
+encrypted database.
+
+The encryption key is never hardcoded or committed to GitHub.
+
+## Running the Server
+
+```bash
 python app.py
-The server runs at:
+```
+
+Default server address:
+
 http://127.0.0.1:8080
-The SQLite database is created in the project folder when the application starts.
 
-**API Endpoints**
-GET /.well-known/jwks.json
-This endpoint returns the public keys that are still valid. Expired keys are not included in the response.
-POST /auth
-This endpoint generates a JWT token using a valid RSA private key stored in the database.
-POST /auth?expired=true
-This endpoint generates a JWT token using an expired RSA private key.
-Authentication is simulated for this assignment, so the server does not verify actual usernames or passwords.
-**Database**
-This project uses a SQLite database named totally_not_my_privateKeys.db.
-The database contains a table called keys with three columns:
-•	kid - A unique ID for each key.
-•	key - The RSA private key stored as PEM data.
-•	exp -The expiration time of the key.
-The private keys are saved in PEM format so they can be stored and retrieved from SQLite.
-I also used parameterized SQL queries when working with the database to help prevent SQL injection.
-The database file is not uploaded to GitHub because it contains private keys.
-Testing
-I tested the server using Pytest and the Gradebot provided for this course.
-Pytest Results
-I ran the following command to test the application and check code coverage:
-python -m pytest --cov=app --cov-report=term-missing
-**Results:**
-•	9 tests passed.
-•	98% code coverage.
-•	No failed tests.
-**Gradebot Result**s
-I also tested the server using the official Gradebot client.
-On Windows, I ran:
-.\gradebot.exe project-2 --run="python app.py"
-The Gradebot results were:
-**Test	Score**
-Valid JWT authentication	15/15
-Valid JWK in JWKS	20/20
-SQLite database storage	15/15
-Database queries	15/15
-Code quality	4.25/5
-Overall Gradebot score: 98.93%
-The Gradebot results were successfully uploaded to the grading server.
-**Screenshots**
-I included screenshots of the Gradebot results and test coverage in the screenshots folder.
-•	screenshots/gradebot-result.png – Gradebot results showing 98.93%.
-•	screenshots/test-coverage.png – Pytest results showing 9 passed and 98% coverage.
-**Conclusion**
-In this project, I learned how to connect a Python Flask application to a SQLite database and store RSA private keys.
-I also learned how to use parameterized SQL queries to help prevent SQL injection, generate JWT tokens using database-stored keys, and test a server using automated tests.
-This project helped me understand how using a database makes a server more reliable by keeping important data available even after the application restarts.
+## API Endpoints
 
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | /.well-known/jwks.json | Retrieve valid public keys |
+| POST | /auth | Generate a signed JWT |
+| POST | /auth?expired=true | Generate an expired JWT |
+| POST | /register | Register a new user |
+
+## Database Tables
+
+- keys: Stores encrypted RSA private keys and expiration times.
+- users: Stores user information and Argon2 password hashes.
+- auth_logs: Stores successful authentication request details.
+
+## Security Implementation
+
+Private keys are encrypted using AES-256-GCM with random
+nonces. User passwords are generated using UUIDv4 and
+hashed using Argon2id.
+
+The server uses parameterized SQL queries and properly
+closes database connections.
+
+Requests exceeding the rate limit receive HTTP 429 and
+are not recorded as successful authentication requests.
+
+This server follows the course's JWT issuance requirements
+and is not intended for production authentication.
+
+## Automated Testing
+
+Run the test suite:
+
+```bash
+python -m pytest test_app.py --cov=app --cov-report=term-missing -v
+```
+
+Results:
+
+- Total tests: 17
+- Passed: 17
+- Failed: 0
+- Code coverage: 95%
+- Warnings: 0
+
+## Gradebot Results
+
+| Requirement | Points Earned |
+|-------------|---------------|
+| Create users table | 5/5 |
+| Registration endpoint | 20/20 |
+| Private key encryption | 25/25 |
+| Create auth_logs table | 5/5 |
+| Authentication logging | 10/10 |
+| Rate limiter | 25/25 |
+| Code quality | 4.25/5 |
+| Total | 94.25/95 |
+
+Gradebot score: 99.21%
+
+## Screenshots
+
+### Gradebot Results
+
+![Gradebot Results](screenshots/project3_gradebot.png)
+
+### Test Coverage
+
+![Test Coverage](screenshots/project3_test_coverage.png)
+
+## Conclusion
+
+Project 3 successfully enhances the JWKS server with
+AES encryption, secure password hashing, user registration,
+authentication logging, and rate limiting.
+
+All 17 automated tests passed with 95% code coverage,
+and Gradebot awarded a score of 99.21%.
